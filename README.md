@@ -1,35 +1,65 @@
-# Spec Detective 문서 패키지
+# Spec Detective
 
-이 패키지는 Spec Detective 포트폴리오 MVP의 기획·설계·개발 지침 초안입니다.
+현업의 모호하거나 불완전한 요구사항을 분석해 구조화된 개발 명세서로 정리하는 AI 기반 웹 애플리케이션입니다. 현재 Phase 1은 Next.js 프론트엔드와 FastAPI 백엔드의 기본 실행 구성, Health Check, 테스트를 제공합니다.
 
-## 문서 목록
-- `PRD.md`: 제품 요구사항 정의
-- `FUNCTIONAL-SPEC.md`: 기능 상세 명세
-- `USER-FLOW.md`: 사용자 흐름 및 화면 정의
-- `DATABASE.md`: 데이터베이스 설계
-- `API-SPEC.md`: API 계약
-- `ARCHITECTURE.md`: 시스템 아키텍처
-- `TEST-PLAN.md`: 테스트 계획
-- `DESIGN-REVIEW.md`: 설계 결정 및 정합성 기준
-- `AGENTS.md`: Codex 개발 지침
+## 기술 구성
 
-## 적용 전 확인
-이 문서들은 대화에서 합의한 내용을 바탕으로 정리한 **초안 1.0**입니다. 실제 구현 전 `DATABASE.md`, `API-SPEC.md`, `DESIGN-REVIEW.md`의 상세 정합성을 확인하고, 배포 호스팅 및 Object Storage 제공자를 확정해야 합니다.
+- Frontend: Next.js App Router, React, TypeScript, Tailwind CSS, npm
+- Backend: Python, FastAPI, Pydantic
+- 테스트: Pytest, Playwright
 
-## 권장 Repository 구조
-```text
-spec-detective/
-├── AGENTS.md
-├── README.md
-├── docs/
-│   ├── PRD.md
-│   ├── FUNCTIONAL-SPEC.md
-│   ├── USER-FLOW.md
-│   ├── DATABASE.md
-│   ├── API-SPEC.md
-│   ├── ARCHITECTURE.md
-│   ├── TEST-PLAN.md
-│   └── DESIGN-REVIEW.md
-├── frontend/
-└── backend/
+## 로컬 실행
+
+루트 `.env.example`에는 로컬 연결값과 이후 Phase에서 사용할 비어 있는 환경변수 항목이 있습니다. 비밀값을 넣지 않은 예제이므로 로컬 실행 시 루트 `.env`와 Frontend의 `frontend/.env.local`에 복사해서 사용할 수 있습니다.
+
+루트에서 Backend 환경 파일을 준비합니다:
+
+```powershell
+Copy-Item .env.example .env
 ```
+
+Backend 터미널:
+
+```powershell
+cd backend
+python -m pip install -e ".[dev]"
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8001 --env-file ..\.env
+```
+
+Frontend 터미널:
+
+```powershell
+cd frontend
+npm ci
+Copy-Item ..\.env.example .env.local
+npm run dev -- --hostname 127.0.0.1 --port 3001
+```
+
+브라우저에서 `http://localhost:3001`을 열면 Backend 연결 상태를 볼 수 있습니다. Health Check API는 `GET http://localhost:8001/api/v1/health`입니다.
+
+## 테스트
+
+Backend:
+
+```powershell
+cd backend
+python -m pytest -v
+```
+
+Frontend E2E (Playwright가 Backend와 Frontend 개발 서버를 자동으로 시작합니다):
+
+```powershell
+cd frontend
+npx playwright install chromium
+npm run test:e2e
+```
+
+Frontend 정적 검사 및 빌드:
+
+```powershell
+cd frontend
+npm run lint
+npm run build
+```
+
+추가 설계 기준과 MVP 범위는 [`docs`](docs/) 아래 문서를 참고하세요.

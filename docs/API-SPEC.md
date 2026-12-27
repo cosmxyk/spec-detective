@@ -19,6 +19,19 @@
 | GET | `/workspaces/me` | 현재 워크스페이스 조회 |
 | PATCH | `/workspaces/me/role` | 데모 역할 전환 |
 
+## 2.1 Health Check
+| Method | Path | 설명 |
+|---|---|---|
+| GET | `/health` | Backend가 요청을 처리할 수 있는지 확인 |
+
+Base Path `/api/v1`을 포함한 전체 경로는 `/api/v1/health`다. 성공 시 HTTP 200과 공통 응답 구조를 반환한다.
+
+```json
+{ "data": { "status": "ok" }, "meta": {} }
+```
+
+검증 테스트: `backend/tests/test_health.py::test_health_check_returns_unchanged_success_envelope`.
+
 역할 전환 요청:
 ```json
 { "role": "DEVELOPER" }
@@ -168,6 +181,23 @@ Analysis 상태: `QUEUED`, `PROCESSING`, `COMPLETED`, `FAILED`.
 | 500 | INTERNAL_SERVER_ERROR | 서버 오류 |
 | 502 | AI_PROVIDER_ERROR | AI 제공자 오류 |
 | 503 | SERVICE_UNAVAILABLE | 서비스 이용 불가 |
+
+오류 응답 예시 (요청 검증 실패):
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "요청 데이터가 올바르지 않습니다.",
+    "details": [{ "field": "body.count", "reason": "invalid value" }]
+  },
+  "meta": {}
+}
+```
+
+HTTP 오류의 `message`는 상태에 맞는 안전한 공개 메시지다. HTTP 예외의 내부 `detail`, 예상하지 못한 예외 내용, Stack Trace 및 서버 경로는 응답에 포함하지 않는다. 각 오류 상태의 `details`는 기본적으로 빈 배열이며, 422 검증 오류에는 입력값을 포함하지 않는 `field`와 `reason`만 담는다.
+
+오류 응답 검증은 `backend/tests/test_health.py`의 404, 422, HTTPException 및 500 테스트에서 수행한다.
 
 ## 12. API 보안
 - 세션 토큰은 HttpOnly Cookie 사용.
